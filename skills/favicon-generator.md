@@ -11,6 +11,7 @@ Generate all required favicon sizes from a source image for a Next.js website.
 ## Prerequisites
 
 - `sharp` package installed (usually comes with Next.js/Storybook)
+- `png-to-ico` package for proper ICO file generation
 - Source image (PNG or JPG, ideally square, at least 180x180px)
 - Next.js project with App Router
 
@@ -25,6 +26,7 @@ npm list sharp
 If not installed:
 ```bash
 npm install sharp
+npm install --save-dev png-to-ico
 ```
 
 ### Step 2: Locate or request source image
@@ -38,9 +40,9 @@ Common locations to check:
 - `public/images/`
 - `public/`
 
-### Step 3: Generate favicon files
+### Step 3: Generate PNG favicon files
 
-Run this Node.js script (adjust paths as needed):
+Run this Node.js script to generate PNG favicons (adjust paths as needed):
 
 ```javascript
 const sharp = require('sharp');
@@ -66,24 +68,35 @@ async function generateFavicons() {
     .toFile('./public/apple-touch-icon.png');
   console.log('Created apple-touch-icon.png');
 
-  // favicon.ico (32x32 works for modern browsers)
-  await sharp(inputFile)
-    .resize(32, 32)
-    .toFile('./public/favicon.ico');
-  console.log('Created favicon.ico');
-
-  console.log('All favicons generated!');
+  console.log('PNG favicons generated!');
 }
 
 generateFavicons().catch(console.error);
 ```
 
-Execute with:
+### Step 4: Generate proper ICO file
+
+**IMPORTANT**: The `.ico` file must be a proper ICO format, not just a renamed PNG. Use `png-to-ico`:
+
+```javascript
+const pngToIco = require('png-to-ico').default || require('png-to-ico');
+const fs = require('fs');
+
+async function createIco() {
+  const buf = await pngToIco(['./public/favicon-32x32.png']);
+  fs.writeFileSync('./public/favicon.ico', buf);
+  console.log('Created proper favicon.ico');
+}
+
+createIco().catch(console.error);
+```
+
+Execute both scripts with:
 ```bash
 node -e "PASTE_SCRIPT_HERE"
 ```
 
-### Step 4: Verify layout.tsx metadata
+### Step 5: Verify layout.tsx metadata
 
 Check `src/app/[locale]/layout.tsx` (or `src/app/layout.tsx`) has the icons configured:
 
@@ -114,7 +127,7 @@ export const metadata: Metadata = {
 };
 ```
 
-### Step 5: Test
+### Step 6: Test
 
 1. Hard refresh browser (Ctrl+Shift+R or Cmd+Shift+R)
 2. Check browser tab shows new icon
@@ -140,9 +153,19 @@ export const metadata: Metadata = {
 - Try incognito/private window
 - Check if old favicon files still exist
 
+### Favicon not displaying (shows default/blank)
+- **Most common cause**: favicon.ico is a renamed PNG, not a proper ICO file
+- Solution: Use `png-to-ico` package to generate proper ICO format
+- Verify by checking file size - proper ICO is usually different size than the PNG
+
 ### sharp not found
 ```bash
 npm install sharp
+```
+
+### png-to-ico not found
+```bash
+npm install --save-dev png-to-ico
 ```
 
 ## Verification Checklist
